@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ChurnGuard — Customer Retention Intelligence</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    /* ══════════════ THEME VARIABLES ══════════════ */
+    :root {
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --accent-light: #eff6ff;
+      --orange: #f97316;
+      --success: #10b981;
+      --success-bg: #d1fae5;
+      --warning: #f59e0b;
+      --warning-bg: #fef3c7;
+      --danger: #ef4444;
+      --danger-bg: #fee2e2;
+      --critical: #b91c1c;
+      --critical-bg: #fca5a5;
+      
+      --ease: 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    [data-theme="light"] {
+      --bg-body: #f1f5f9;
+      --bg-surface: rgba(255, 255, 255, 0.7);
+      --bg-sidebar: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: rgba(226, 232, 240, 0.8);
+      --input-bg: rgba(255, 255, 255, 0.9);
+      --input-border: #cbd5e1;
+      --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.02);
+      --shadow-md: 0 10px 20px -5px rgb(0 0 0 / 0.05);
+      --shadow-hover: 0 20px 40px -10px rgba(59, 130, 246, 0.15);
+      --card-glass: rgba(255, 255, 255, 0.8);
+    }
+
+    [data-theme="dark"] {
+      --bg-body: #060b19;
+      --bg-surface: rgba(30, 41, 59, 0.5);
+      --bg-sidebar: #1e293b;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: rgba(51, 65, 85, 0.6);
+      --input-bg: rgba(15, 23, 42, 0.6);
+      --input-border: #475569;
+      --shadow-sm: 0 2px 4px rgb(0 0 0 / 0.3);
+      --shadow-md: 0 10px 30px -10px rgb(0 0 0 / 0.5);
+      --shadow-hover: 0 20px 40px -10px rgba(59, 130, 246, 0.3);
+      --card-glass: rgba(15, 23, 42, 0.65);
+      
+      --accent-light: rgba(59, 130, 246, 0.2);
+      --success-bg: rgba(16, 185, 129, 0.15);
+      --warning-bg: rgba(245, 158, 11, 0.15);
+      --danger-bg: rgba(239, 68, 68, 0.15);
+      --critical-bg: rgba(185, 28, 28, 0.2);
+    }
+
+    /* ══════════════ RESET & BASE ══════════════ */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: var(--bg-body);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      transition: background-color var(--ease), color var(--ease);
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* ══════════════ AMBIENT ANIMATED BACKGROUND ══════════════ */
+    body::before, body::after {
+      content: '';
+      position: fixed;
+      top: 0; left: 0; width: 100%; height: 100%;
+      z-index: -1;
+      pointer-events: none;
+    }
+    body::before {
+      background: radial-gradient(circle at 20% 40%, rgba(59, 130, 246, 0.18), transparent 45%);
+      animation: float-blue 18s ease-in-out infinite alternate;
+    }
+    body::after {
+      background: radial-gradient(circle at 80% 60%, rgba(249, 115, 22, 0.15), transparent 45%);
+      animation: float-orange 14s ease-in-out infinite alternate;
+    }
+    @keyframes float-blue {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(8%, 12%) scale(1.25); }
+    }
+    @keyframes float-orange {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(-8%, -12%) scale(1.15); }
+    }
+
+    h1, h2, h3, h4, h5, h6 { font-family: 'Outfit', sans-serif; }
+
+    /* ══════════════ HEADER ══════════════ */
+    header {
+      background-color: var(--bg-surface);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: 0 32px;
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      box-shadow: var(--shadow-sm);
+      transition: background-color var(--ease), border-color var(--ease);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.02em;
+    }
+
+    .brand-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+      animation: pulse-glow 3s infinite alternate;
+      overflow: hidden;
+    }
+    
+    .brand-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+    
+    @keyframes pulse-glow {
+      0% { box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4); transform: scale(1); }
+      100% { box-shadow: 0 4px 20px rgba(249, 115, 22, 0.6); transform: scale(1.02); }
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 20px; }
+
+    .theme-toggle-btn {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--text-main);
+      width: 40px; height: 40px;
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      font-size: 1.1rem;
+      transition: all 0.2s;
+    }
+    .theme-toggle-btn:hover { background: var(--input-bg); transform: scale(1.05); }
+
+    /* ══════════════ LAYOUT ══════════════ */
+    .app-container {
+      display: flex;
+      flex: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      width: 100%;
+      padding: 40px 32px;
+      gap: 40px;
+    }
+
+    @media (max-width: 1024px) {
+      .app-container { flex-direction: column; padding: 24px 16px; gap: 24px; }
+    }
+
+    .form-section { flex: 1; display: flex; flex-direction: column; gap: 32px; }
+    .result-section { 
+      width: 420px; 
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    
+    @media (max-width: 1024px) {
+      .result-section { width: 100%; }
+    }
+
+    /* ══════════════ LIVE CARDS ══════════════ */
+    .card {
+      position: relative;
+      background: var(--card-glass);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 36px;
+      box-shadow: var(--shadow-md);
+      transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+      z-index: 1;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, transparent, var(--accent), var(--orange), transparent);
+      opacity: 0;
+      transform: scaleX(0);
+      transition: opacity 0.4s, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .card:hover {
+      transform: translateY(-6px) scale(1.01);
+      box-shadow: var(--shadow-hover);
+      border-color: rgba(59, 130, 246, 0.3);
+      z-index: 2;
+    }
+    
+    .card:hover::before { 
+      opacity: 1; 
+      transform: scaleX(1);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      margin-bottom: 28px;
+      gap: 16px;
+    }
+
+    .card-title {
+      font-size: 1.3rem;
+      font-weight: 700;
+      color: var(--text-main);
+      letter-spacing: -0.01em;
+    }
+    
+    .card-icon {
+      width: 38px; height: 38px;
+      border-radius: 12px;
+      background: var(--accent-light);
+      color: var(--accent);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 1rem;
+      transition: all 0.4s;
+    }
+    
+    .card:hover .card-icon {
+      background: var(--accent);
+      color: white;
+      transform: rotate(10deg) scale(1.1);
+      box-shadow: 0 4px 12px rgba(59, 130, 246, 0.4);
+    }
+
+    /* ══════════════ FORM ELEMENTS ══════════════ */
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 24px;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      position: relative;
+    }
+
+    .field-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      transition: color 0.3s, transform 0.3s;
+      transform-origin: left center;
+    }
+
+    .field-group:focus-within label {
+      color: var(--accent);
+      transform: translateY(-2px);
+    }
+
+    .field-group input, .field-group select {
+      background-color: var(--input-bg);
+      border: 1.5px solid var(--input-border);
+      color: var(--text-main);
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      padding: 12px 16px;
+      border-radius: 12px;
+      outline: none;
+      width: 100%;
+      transition: all 0.3s;
+      box-shadow: inset 0 2px 4px rgba(0,0,0,0.02);
+    }
+
+    .field-group select {
+      appearance: none;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='M19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 14px center;
+      background-size: 16px;
+      padding-right: 40px;
+    }
+
+    .field-group input:focus, .field-group select:focus {
+      border-color: var(--accent);
+      background-color: var(--bg-surface);
+      box-shadow: 0 0 0 4px var(--accent-light), 0 4px 12px rgba(0,0,0,0.05);
+      transform: translateY(-2px);
+    }
+
+    /* ══════════════ BUTTON ══════════════ */
+    .action-row {
+      margin-top: 16px;
+      display: flex;
+      justify-content: flex-end;
+    }
+
+    .btn-primary {
+      position: relative;
+      overflow: hidden;
+      background: linear-gradient(270deg, var(--accent), #8b5cf6, var(--orange));
+      background-size: 200% 200%;
+      animation: btnGradient 4s ease infinite;
+      color: white;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      padding: 16px 36px;
+      border-radius: 16px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.15rem;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: 0 8px 24px rgba(59, 130, 246, 0.4), inset 0 2px 4px rgba(255,255,255,0.3);
+      transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    
+    @keyframes btnGradient {
+      0% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+      100% { background-position: 0% 50%; }
+    }
+
+    .btn-primary::after {
+      content: '';
+      position: absolute;
+      top: -50%; left: -50%;
+      width: 200%; height: 200%;
+      background: radial-gradient(circle, rgba(255,255,255,0.2) 0%, transparent 60%);
+      opacity: 0;
+      transform: scale(0.5);
+      transition: opacity 0.3s, transform 0.5s;
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-4px) scale(1.02);
+      box-shadow: 0 12px 28px rgba(249, 115, 22, 0.5);
+    }
+    
+    .btn-primary:hover::after {
+      opacity: 1;
+      transform: scale(1);
+    }
+    
+    .btn-primary:active { transform: translateY(0) scale(0.98); }
+
+    .spinner {
+      display: none;
+      width: 20px; height: 20px;
+      border: 2px solid rgba(255,255,255,0.3);
+      border-top-color: white;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    .btn-primary.loading .btn-text, .btn-primary.loading svg { display: none; }
+    .btn-primary.loading .spinner { display: block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-alert {
+      background: var(--danger-bg);
+      color: var(--danger);
+      padding: 16px;
+      border-radius: 12px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      margin-top: 24px;
+      display: none;
+      border: 1px solid rgba(239, 68, 68, 0.2);
+      animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both;
+    }
+    
+    @keyframes shake {
+      10%, 90% { transform: translate3d(-1px, 0, 0); }
+      20%, 80% { transform: translate3d(2px, 0, 0); }
+      30%, 50%, 70% { transform: translate3d(-4px, 0, 0); }
+      40%, 60% { transform: translate3d(4px, 0, 0); }
+    }
+
+    /* ══════════════ RESULT WIDGET ══════════════ */
+    .result-widget {
+      position: sticky;
+      top: 96px;
+      opacity: 0.8;
+      pointer-events: none;
+      transition: all 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+      transform: translateY(10px) scale(0.98);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(255, 255, 255, 0.02) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      overflow: hidden;
+    }
+
+    .result-widget::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, var(--accent), transparent);
+      opacity: 0.5;
+      animation: scanline 3s linear infinite;
+      box-shadow: 0 0 10px var(--accent);
+    }
+    
+    @keyframes scanline {
+      0% { transform: translateY(0); opacity: 0; }
+      10% { opacity: 0.8; }
+      90% { opacity: 0.8; }
+      100% { transform: translateY(600px); opacity: 0; }
+    }
+    
+    .result-widget.active {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+      background: var(--bg-surface);
+      box-shadow: 0 20px 60px rgba(59, 130, 246, 0.15), 0 0 0 1px rgba(59, 130, 246, 0.2);
+    }
+    .result-widget.active::before { display: none; }
+
+    .result-header { text-align: center; margin-bottom: 32px; }
+
+    .verdict-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 28px;
+      border-radius: 30px;
+      font-family: 'Outfit', sans-serif;
+      font-weight: 800;
+      font-size: 1.15rem;
+      margin-bottom: 16px;
+      border: 2px solid transparent;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      transition: transform 0.3s;
+    }
+    
+    .verdict-badge:hover { transform: scale(1.05); }
+
+    .verdict-badge.Low { background: var(--success-bg); color: var(--success); border-color: rgba(16, 185, 129, 0.4); box-shadow: 0 0 20px var(--success-bg); }
+    .verdict-badge.Medium { background: var(--warning-bg); color: var(--warning); border-color: rgba(245, 158, 11, 0.4); box-shadow: 0 0 20px var(--warning-bg); }
+    .verdict-badge.High { background: var(--danger-bg); color: var(--danger); border-color: rgba(239, 68, 68, 0.4); box-shadow: 0 0 20px var(--danger-bg); }
+    .verdict-badge.Critical { background: var(--critical-bg); color: var(--critical); border-color: rgba(185, 28, 28, 0.6); box-shadow: 0 0 30px var(--danger-bg); }
+
+    .verdict-message {
+      font-size: 1rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    .score-circle-container {
+      display: flex;
+      justify-content: center;
+      margin-bottom: 36px;
+      position: relative;
+    }
+
+    .score-circle {
+      width: 190px;
+      height: 190px;
+      border-radius: 50%;
+      background: var(--bg-surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      border: 8px solid var(--border);
+      position: relative;
+      box-shadow: inset 0 4px 20px rgba(0,0,0,0.05), 0 10px 30px rgba(0,0,0,0.1);
+      transition: border-color 0.8s ease-out, box-shadow 0.8s ease-out, transform 0.4s;
+    }
+    
+    .score-circle:hover { transform: scale(1.05); }
+
+    .score-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1;
+      text-shadow: 0 2px 10px rgba(0,0,0,0.05);
+    }
+    
+    .score-label {
+      font-size: 0.9rem;
+      color: var(--text-muted);
+      font-weight: 600;
+      margin-top: 8px;
+      letter-spacing: 0.05em;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .stat-box {
+      flex: 1;
+      background: var(--input-bg);
+      border-radius: 16px;
+      padding: 20px;
+      text-align: center;
+      border: 1px solid var(--border);
+      transition: transform 0.3s, box-shadow 0.3s;
+    }
+    .stat-box:hover { 
+      transform: translateY(-5px); 
+      box-shadow: var(--shadow-md); 
+      border-color: var(--accent-light);
+    }
+    
+    .stat-box-value {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: var(--text-main);
+    }
+    
+    .stat-box-label {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 6px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .insights-section h4 {
+      font-size: 1.05rem;
+      color: var(--text-main);
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .factors-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .factor-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-main);
+      background: var(--input-bg);
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      transition: all 0.3s;
+    }
+    .factor-item:hover {
+      background: var(--bg-surface);
+      border-color: var(--accent);
+      transform: translateX(6px);
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+    }
+
+    .factor-icon { color: var(--warning); font-size: 1.2rem; }
+
+    .recommendation-box {
+      background: var(--accent-light);
+      border-left: 4px solid var(--accent);
+      padding: 20px;
+      border-radius: 0 12px 12px 0;
+      font-size: 0.95rem;
+      font-weight: 500;
+      color: var(--text-main);
+      line-height: 1.6;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.05);
+      transition: transform 0.3s;
+    }
+    .recommendation-box:hover {
+      transform: scale(1.02);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HEADER -->
+  <header>
+    <div class="brand">
+      <div class="brand-icon">
+        <img src="logo.png" alt="ChurnGuard Logo" />
+      </div>
+      ChurnGuard
+    </div>
+    <div class="header-actions">
+      <button class="theme-toggle-btn" id="themeToggleBtn" onclick="toggleTheme()" aria-label="Toggle Theme">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN LAYOUT -->
+  <div class="app-container">
+    
+    <!-- LEFT: FORM SECTION -->
+    <div class="form-section">
+      <div class="page-header" style="margin-bottom: 32px; animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1);">
+        <div style="display: inline-flex; align-items: center; gap: 8px; background: var(--accent-light); color: var(--accent); padding: 6px 16px; border-radius: 20px; font-size: 0.85rem; font-weight: 700; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.05em; border: 1px solid rgba(59, 130, 246, 0.2); box-shadow: 0 4px 12px rgba(59, 130, 246, 0.1);">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 16v-4"></path><path d="M12 8h.01"></path></svg>
+          AI Assessment Engine
+        </div>
+        <h1 style="font-size: 3rem; font-weight: 800; margin-bottom: 12px; letter-spacing: -0.02em; background: linear-gradient(135deg, var(--text-main) 30%, var(--accent) 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; text-shadow: 0 2px 10px rgba(0,0,0,0.02);">Customer Profile</h1>
+        <p style="color: var(--text-muted); font-size: 1.1rem; max-width: 600px; line-height: 1.6; font-weight: 500;">Enter the client's metrics below to generate a highly accurate, AI-driven retention strategy and identify churn risks instantly.</p>
+        <style>@keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }</style>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg></div>
+          <h2 class="card-title">Demographics & Profile</h2>
+        </div>
+        <div class="form-grid">
+          <div class="field-group"><label>Age</label>
+            <input type="number" id="Customer_Age" value="45" min="18" max="100" /></div>
+          <div class="field-group"><label>Gender</label>
+            <select id="Gender"><option value="M">Male</option><option value="F">Female</option></select></div>
+          <div class="field-group"><label>Dependents</label>
+            <input type="number" id="Dependent_count" value="2" min="0" max="10" /></div>
+          <div class="field-group"><label>Education</label>
+            <select id="Education_Level">
+              <option value="Graduate">Graduate</option><option value="High School">High School</option>
+              <option value="Uneducated">Uneducated</option><option value="College">College</option>
+              <option value="Post-Graduate">Post-Graduate</option><option value="Doctorate">Doctorate</option>
+              <option value="Unknown">Unknown</option>
+            </select></div>
+          <div class="field-group"><label>Marital Status</label>
+            <select id="Marital_Status">
+              <option value="Married">Married</option><option value="Single">Single</option>
+              <option value="Divorced">Divorced</option><option value="Unknown">Unknown</option>
+            </select></div>
+          <div class="field-group"><label>Income Level</label>
+            <select id="Income_Category">
+              <option value="$60K - $80K">$60K – $80K</option><option value="Less than $40K">Less than $40K</option>
+              <option value="$40K - $60K">$40K – $60K</option><option value="$80K - $120K">$80K – $120K</option>
+              <option value="$120K +">$120K +</option><option value="Unknown">Unknown</option>
+            </select></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"></rect><line x1="1" y1="10" x2="23" y2="10"></line></svg></div>
+          <h2 class="card-title">Account Details</h2>
+        </div>
+        <div class="form-grid">
+          <div class="field-group"><label>Card Tier</label>
+            <select id="Card_Category">
+              <option value="Blue">Blue</option><option value="Silver">Silver</option>
+              <option value="Gold">Gold</option><option value="Platinum">Platinum</option>
+            </select></div>
+          <div class="field-group"><label>Tenure (Months)</label>
+            <input type="number" id="Months_on_book" value="36" min="1" /></div>
+          <div class="field-group"><label>Products Held</label>
+            <input type="number" id="Total_Relationship_Count" value="4" min="1" max="6" /></div>
+          <div class="field-group"><label>Inactive Months (1yr)</label>
+            <input type="number" id="Months_Inactive_12_mon" value="2" min="0" max="6" /></div>
+          <div class="field-group"><label>Contact Count (1yr)</label>
+            <input type="number" id="Contacts_Count_12_mon" value="2" min="0" max="6" /></div>
+          <div class="field-group"><label>Credit Limit ($)</label>
+            <input type="number" id="Credit_Limit" value="12000" min="0" /></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg></div>
+          <h2 class="card-title">Financial Behavior</h2>
+        </div>
+        <div class="form-grid">
+          <div class="field-group"><label>Revolving Balance ($)</label>
+            <input type="number" id="Total_Revolving_Bal" value="1500" min="0" /></div>
+          <div class="field-group"><label>Open To Buy ($)</label>
+            <input type="number" id="Avg_Open_To_Buy" value="10500" min="0" /></div>
+          <div class="field-group"><label>Transaction Vol ($)</label>
+            <input type="number" id="Total_Trans_Amt" value="4500" min="0" /></div>
+          <div class="field-group"><label>Transaction Count</label>
+            <input type="number" id="Total_Trans_Ct" value="60" min="0" /></div>
+          <div class="field-group"><label>Vol Change (Q4/Q1)</label>
+            <input type="number" id="Total_Amt_Chng_Q4_Q1" value="0.76" step="0.01" min="0" /></div>
+          <div class="field-group"><label>Count Change (Q4/Q1)</label>
+            <input type="number" id="Total_Ct_Chng_Q4_Q1" value="0.71" step="0.01" min="0" /></div>
+          <div class="field-group"><label>Utilization Ratio</label>
+            <input type="number" id="Avg_Utilization_Ratio" value="0.25" step="0.01" min="0" max="1" /></div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn-primary" id="predictBtn" onclick="runPrediction()">
+          <span class="btn-text">Generate Assessment</span>
+          <div class="spinner"></div>
+          <svg class="btn-text" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </button>
+      </div>
+
+      <div class="error-alert" id="errorMsg"></div>
+    </div>
+
+    <!-- RIGHT: RESULT WIDGET -->
+    <div class="result-section">
+      <div class="card result-widget" id="resultWidget">
+        
+        <div class="result-header">
+          <div class="verdict-badge" id="riskBadge">Awaiting Data...</div>
+          <div class="verdict-message" id="verdictText">Submit the customer profile to generate an AI retention analysis.</div>
+        </div>
+
+        <div class="score-circle-container">
+          <div class="score-circle" id="scoreCircle">
+            <div class="score-value" id="statScore">--</div>
+            <div class="score-label">RISK INDEX</div>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-box">
+            <div class="stat-box-value" id="statProb">--</div>
+            <div class="stat-box-label">Probability</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-box-value" id="statChurn">--</div>
+            <div class="stat-box-label">Forecast</div>
+          </div>
+        </div>
+
+        <div class="insights-section">
+          <h4><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg> Key Risk Drivers</h4>
+          <div class="factors-list" id="factorsList">
+            <div class="factor-item" style="opacity:0.5; font-style:italic; justify-content:center;">No data analyzed</div>
+          </div>
+
+          <h4><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg> Recommended Strategy</h4>
+          <div class="recommendation-box" id="recBox">
+            Run an assessment to receive retention recommendations.
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+<script>
+  /* ─── THEME MANAGER ─── */
+  const btn = document.getElementById('themeToggleBtn');
+  function toggleTheme() {
+    const root = document.documentElement;
+    const current = root.getAttribute('data-theme');
+    const next = current === 'light' ? 'dark' : 'light';
+    root.setAttribute('data-theme', next);
+    localStorage.setItem('cg-theme', next);
+    btn.innerHTML = next === 'light' 
+      ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>' 
+      : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+  }
+  (function initTheme() {
+    const saved = localStorage.getItem('cg-theme') || 'light';
+    document.documentElement.setAttribute('data-theme', saved);
+    btn.innerHTML = saved === 'light' 
+      ? '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>' 
+      : '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>';
+  })();
+
+  /* ─── API LOGIC ─── */
+  const API = 'http://127.0.0.1:8000';
+
+  function gv(id) {
+    const el = document.getElementById(id);
+    return el.type === 'number' ? parseFloat(el.value) : el.value;
+  }
+
+  async function runPrediction() {
+    const pBtn = document.getElementById('predictBtn');
+    const err = document.getElementById('errorMsg');
+    const widget = document.getElementById('resultWidget');
+    
+    err.style.display = 'none';
+    pBtn.classList.add('loading');
+
+    const payload = {
+      Customer_Age:             parseInt(gv('Customer_Age')),
+      Gender:                   gv('Gender'),
+      Dependent_count:          parseInt(gv('Dependent_count')),
+      Education_Level:          gv('Education_Level'),
+      Marital_Status:           gv('Marital_Status'),
+      Income_Category:          gv('Income_Category'),
+      Card_Category:            gv('Card_Category'),
+      Months_on_book:           parseInt(gv('Months_on_book')),
+      Total_Relationship_Count: parseInt(gv('Total_Relationship_Count')),
+      Months_Inactive_12_mon:   parseInt(gv('Months_Inactive_12_mon')),
+      Contacts_Count_12_mon:    parseInt(gv('Contacts_Count_12_mon')),
+      Credit_Limit:             parseFloat(gv('Credit_Limit')),
+      Total_Revolving_Bal:      parseFloat(gv('Total_Revolving_Bal')),
+      Avg_Open_To_Buy:          parseFloat(gv('Avg_Open_To_Buy')),
+      Total_Amt_Chng_Q4_Q1:     parseFloat(gv('Total_Amt_Chng_Q4_Q1')),
+      Total_Trans_Amt:          parseFloat(gv('Total_Trans_Amt')),
+      Total_Trans_Ct:           parseInt(gv('Total_Trans_Ct')),
+      Total_Ct_Chng_Q4_Q1:      parseFloat(gv('Total_Ct_Chng_Q4_Q1')),
+      Avg_Utilization_Ratio:    parseFloat(gv('Avg_Utilization_Ratio')),
+    };
+
+    try {
+      const res = await fetch(`${API}/predict`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) { 
+        const e = await res.json(); 
+        throw new Error(e.detail ? JSON.stringify(e.detail) : 'Server error'); 
+      }
+      renderResult(await res.json());
+      widget.classList.add('active');
+    } catch (e) {
+      err.textContent = 'Validation Error or Server Unreachable: ' + e.message;
+      err.style.display = 'block';
+    } finally {
+      pBtn.classList.remove('loading');
+    }
+  }
+
+  function renderResult(d) {
+    // Colors
+    const borderColors = {
+      Low: 'var(--success)',
+      Medium: 'var(--warning)',
+      High: 'var(--danger)',
+      Critical: 'var(--critical)'
+    };
+
+    // Header updates
+    const badge = document.getElementById('riskBadge');
+    badge.textContent = d.churn_risk + ' Risk Profile';
+    badge.className = `verdict-badge ${d.churn_risk}`;
+
+    document.getElementById('verdictText').textContent = d.will_churn
+      ? 'Significant attrition signals detected. Recommended for immediate retention intervention.'
+      : 'Profile indicates stability. Standard engagement protocols are sufficient at this time.';
+
+    // Score Circle
+    const circle = document.getElementById('scoreCircle');
+    circle.style.borderColor = borderColors[d.churn_risk];
+    
+    // Animate score number
+    const scoreEl = document.getElementById('statScore');
+    let currentScore = 0;
+    const targetScore = d.risk_score;
+    const interval = setInterval(() => {
+      if (currentScore >= targetScore) {
+        clearInterval(interval);
+        scoreEl.textContent = targetScore;
+      } else {
+        currentScore++;
+        scoreEl.textContent = currentScore;
+      }
+    }, 15);
+
+    // Stats
+    document.getElementById('statProb').textContent = (d.churn_probability * 100).toFixed(1) + '%';
+    const churnEl = document.getElementById('statChurn');
+    churnEl.textContent = d.will_churn ? 'Churn' : 'Retain';
+    churnEl.style.color = d.will_churn ? 'var(--danger)' : 'var(--success)';
+
+    // Factors
+    document.getElementById('factorsList').innerHTML = d.top_risk_factors.slice(0, 4).map(f => `
+      <div class="factor-item">
+        <svg class="factor-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+        ${f}
+      </div>
+    `).join('');
+
+    // Recommendation
+    document.getElementById('recBox').textContent = d.recommendation;
+  }
+</script>
+</body>
+</html>
